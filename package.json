@@ -21,7 +21,7 @@
     "dotenv": "^17.2.1",
     "langchain": "^0.3.31",
     "lucide-react": "^0.542.0",
-    "next": "15.5.2",
+    "next": "15.5.29",
     "puppeteer": "^24.18.0",
     "react": "19.1.0",
     "react-dom": "19.1.0",
@@ -33,7 +33,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "15.5.2",
+    "eslint-config-next": "15.5.29",
     "typescript": "^5"
   }
 }

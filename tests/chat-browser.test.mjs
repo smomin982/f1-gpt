@@ -24,7 +24,8 @@ before(async () => {
   })
   url = `http://127.0.0.1:${port}`
 
-  server = spawn(process.execPath, [require.resolve('next/dist/bin/next'), 'dev', '--hostname', '127.0.0.1', '--port', String(port)], {
+  const nextCommand = process.env.F1GPT_TEST_PRODUCTION === '1' ? 'start' : 'dev'
+  server = spawn(process.execPath, [require.resolve('next/dist/bin/next'), nextCommand, '--hostname', '127.0.0.1', '--port', String(port)], {
     env: {
       ...process.env,
       ASTRA_DB_API_ENDPOINT: '',
@@ -81,6 +82,14 @@ async function expectAnswer(page, answer) {
   await page.waitForFunction(text => Array.from(document.querySelectorAll('.message.assistant .content'))
     .some(message => message.textContent.includes(text)), {}, answer)
 }
+
+test('Next.js serves the App Router page with its metadata and loading shell', async () => {
+  const response = await fetch(url)
+  assert.equal(response.status, 200)
+  const html = await response.text()
+  assert.match(html, /<title>F1GPT<\/title>/)
+  assert.match(html, /<h1>F1GPT Command Center<\/h1>/)
+})
 
 test('a typed question displays the plain-text demo response', async t => {
   const page = await openChat(t)
