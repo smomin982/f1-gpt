@@ -5,6 +5,8 @@
   --text-dark: #ffffff;
   --text-light: #111111;
   --accent: #ff1e00;
+  --bg: var(--bg-dark);
+  --text: var(--text-dark);
 }
 
 [data-theme='dark'] {
@@ -17,6 +19,7 @@
 }
 
 body {
+  margin: 0;
   background: var(--bg);
   color: var(--text);
   transition: background 0.3s, color 0.3s;
@@ -82,6 +85,7 @@ body {
 /* Chat container */
 .chat-container {
   flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   padding: 2rem;
@@ -125,10 +129,12 @@ body {
   justify-content: flex-end;
 }
 .message .bubble {
+  min-width: 0;
   max-width: 70%;
   padding: 0.75rem 1rem;
   border-radius: 1rem;
   position: relative;
+  overflow-wrap: anywhere;
 }
 .message.user .bubble {
   background: var(--accent);
@@ -146,13 +152,27 @@ body {
   opacity: 0.7;
   margin-bottom: 0.3rem;
 }
+.message .content > :first-child {
+  margin-block-start: 0;
+}
+.message .content > :last-child {
+  margin-block-end: 0;
+}
+.message .content a {
+  color: inherit;
+  text-underline-offset: 0.15em;
+}
+.message.user .content {
+  white-space: pre-wrap;
+}
 .actions {
   display: flex;
   gap: 0.3rem;
   opacity: 0;
   transition: opacity 0.2s;
 }
-.message:hover .actions {
+.message:hover .actions,
+.message:focus-within .actions {
   opacity: 1;
 }
 .actions button {
@@ -166,6 +186,16 @@ body {
 }
 
 /* Typing indicator */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .typing-dots {
   display: flex;
   gap: 0.3rem;
@@ -213,10 +243,10 @@ body {
 }
 .chat-input input {
   flex: 1;
+  min-width: 0;
   padding: 0.75rem 1rem;
   border-radius: 1rem;
   border: none;
-  outline: none;
   background: rgba(255, 255, 255, 0.1);
   color: var(--text);
 }
@@ -235,6 +265,11 @@ body {
 .chat-input button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+.chat-page :is(a, button, input):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
 }
 
 /* Prompt Suggestions Styling */
@@ -462,12 +497,86 @@ body {
 
 /* Responsive adjustments */
 @media (max-width: 768px) {
+  .chat-page {
+    flex-direction: column;
+    height: 100dvh;
+    min-height: 0;
+  }
+
+  .chat-page .sidebar {
+    width: auto;
+    padding: 0.75rem 1rem;
+    flex-shrink: 0;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    border-right: 0;
+    border-bottom: 1px solid rgba(127, 127, 127, 0.25);
+  }
+
+  .sidebar img,
+  .logo-placeholder {
+    width: 105px;
+    height: 45px;
+    object-fit: contain;
+  }
+
+  .nav-links {
+    order: 1;
+    flex-basis: 100%;
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .theme-toggle {
+    margin-top: 0;
+    margin-inline-start: auto;
+  }
+
+  .chat-container {
+    min-height: 0;
+    padding: 1rem;
+  }
+
+  .chat-header h1 {
+    font-size: clamp(1.35rem, 6vw, 1.9rem);
+  }
+
+  .chat-box,
+  .prompt-suggestions-container {
+    padding: 0.75rem;
+  }
+
+  .chat-box {
+    min-height: 0;
+  }
+
+  .message .bubble {
+    max-width: 85%;
+  }
+
+  .chat-input input,
+  .chat-input button {
+    box-sizing: border-box;
+    min-height: 44px;
+  }
+
+  .chat-input {
+    flex-shrink: 0;
+  }
+
+  .chat-input button {
+    padding: 0 0.875rem;
+  }
+
   .prompt-suggestions-grid {
     grid-template-columns: 1fr;
     gap: 0.75rem;
   }
   
   .suggestion-card {
+    display: grid;
+    grid-template-columns: 1.25rem minmax(0, 1fr);
     padding: 0.875rem;
   }
   
@@ -475,9 +584,27 @@ body {
     font-size: 1.25rem;
     min-width: 1.75rem;
   }
+
+  .suggestion-category {
+    position: static;
+    grid-column: 2;
+    justify-self: start;
+  }
   
   .suggestions-header h3 {
     font-size: 1.1rem;
+  }
+}
+
+@media (hover: none) {
+  .actions {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .typing-dots span {
+    animation: none;
   }
 }
 

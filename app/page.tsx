@@ -1,6 +1,7 @@
 'use client'
 
 import Image from 'next/image'
+import dynamic from 'next/dynamic'
 import f1GPTLogo from './assets/f1gpt.png'
 import { useChat } from 'ai/react'
 import { Orbitron } from 'next/font/google'
@@ -8,6 +9,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Sun, Moon, Copy, ThumbsUp, ThumbsDown } from 'lucide-react'
 import { MAX_CHAT_QUESTION_LENGTH } from '../lib/chat-limits'
 import PromptSuggestionsRow from './components/PromptSuggestionsRow'
+
+const Markdown = dynamic(() => import('react-markdown'))
 
 const orbitron = Orbitron({
   subsets: ['latin'],
@@ -49,7 +52,8 @@ export default function Home() {
 
   // Auto scroll
   useEffect(() => {
-    chatEndRef.current?.scrollIntoView({ behavior: 'smooth' })
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    chatEndRef.current?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' })
   }, [messages, isLoading])
 
   // Handle suggestion selection
@@ -96,7 +100,9 @@ export default function Home() {
           <a href="#">Races</a>
         </nav>
         <button
+          type="button"
           className="theme-toggle"
+          aria-label={theme === 'dark' ? 'Use light theme' : 'Use dark theme'}
           onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
         >
           {theme === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
@@ -111,17 +117,22 @@ export default function Home() {
         </header>
 
         <div className="chat-box">
-          {messages.length === 0 ? (
+          {messages.length === 0 && (
             <>
               <p className="placeholder">Start a conversation about Formula 1…</p>
               <PromptSuggestionsRow onSuggestionSelect={handleSuggestionSelect} />
             </>
-          ) : (
-            messages.map((msg) => (
+          )}
+          <div role="log" aria-label="Chat conversation">
+            {messages.map((msg) => (
               <div key={msg.id} className={`message ${msg.role}`}>
                 <div className="bubble">
                   <div className="meta">{msg.role === 'user' ? 'You' : 'F1GPT'}</div>
-                  <div className="content">{msg.content}</div>
+                  <div className="content">
+                    {msg.role === 'assistant' ? (
+                      <Markdown skipHtml disallowedElements={['img']}>{msg.content}</Markdown>
+                    ) : msg.content}
+                  </div>
                 </div>
                 {/* Reactions */}
                 <div className="actions">
@@ -135,10 +146,13 @@ export default function Home() {
                   </button>
                 </div>
               </div>
-            ))
-          )}
+            ))}
+          </div>
+          <div className="visually-hidden" role="status">
+            {isLoading && 'F1GPT is preparing a response.'}
+          </div>
           {isLoading && (
-            <div className="message assistant">
+            <div className="message assistant" aria-hidden="true">
               <div className="bubble">
                 <div className="meta">F1GPT</div>
                 <div className="typing-dots">
@@ -160,6 +174,7 @@ export default function Home() {
         <form onSubmit={handleSubmit} className="chat-input">
           <input
             type="text"
+            aria-label="Ask a Formula 1 question"
             placeholder="Ask about F1 drivers, teams, races..."
             value={input}
             maxLength={MAX_CHAT_QUESTION_LENGTH}

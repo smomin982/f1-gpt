@@ -52,5 +52,5 @@ export function getF1DemoAnswer(question: string): string {
     text: 'The Formula 1 World Championship began in 1950. Giuseppe Farina won the opening race at Silverstone and went on to win that season’s drivers’ title.',
     source: silverstone,
   }
-  return `**${answer.heading}**\n\n${answer.text}\n\n**Source**\n\n${answer.source}`
+  return `**${answer.heading}**\n\n${answer.text}\n\n**Source**\n\n<${answer.source}>`
 }

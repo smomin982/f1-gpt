@@ -170,3 +170,71 @@ test('source extraction keeps article paragraphs and table cells while removing 
   assert.match(extracted, /Year 1950/)
   assert.doesNotMatch(extracted, /Main menu|Newsletter|Site header|Site footer|Hidden promotion/)
 })
+
+test('assistant Markdown displays emphasis and a clickable source URL', async t => {
+  const page = await openChat(t)
+  await ask(page, 'Tell me about Lewis Hamilton')
+  await page.waitForSelector('.message.assistant .content a')
+  const content = await page.$eval('.message.assistant .content', element => ({
+    headings: Array.from(element.querySelectorAll('strong'), node => node.textContent),
+    source: element.querySelector('a').href,
+  }))
+  assert.ok(content.headings.includes('Lewis Hamilton'))
+  assert.match(content.source, /^https:\/\/www\.formula1\.com\/en\/information\/drivers-hall-of-fame-lewis-hamilton/)
+})
+
+test('in-progress replies announce loading and render Markdown without raw HTML or images', async t => {
+  const page = await openChat(t)
+  let sendReply
+  const pending = new Promise(resolve => { sendReply = resolve })
+  await page.setRequestInterception(true)
+  page.on('request', request => {
+    if (new URL(request.url()).pathname !== '/api/chat') return request.continue()
+    return pending.then(() => request.respond({
+      status: 200,
+      contentType: 'text/plain',
+      body: '**Race information**\n\n<span data-untrusted-html>Source content</span>\n\n![Embedded image](/example.png)',
+    }))
+  })
+
+  try {
+    await ask(page, 'Tell me about a race')
+    await page.waitForFunction(() => document.querySelector('[role="status"]').textContent.includes('preparing a response'))
+  } finally {
+    sendReply()
+  }
+  await expectAnswer(page, 'Race information')
+  await page.waitForFunction(() => document.querySelector('[role="status"]').textContent.trim() === '')
+  assert.equal(await page.$('.message.assistant [data-untrusted-html]'), null)
+  assert.equal(await page.$('.message.assistant .content img'), null)
+})
+
+test('the mobile composer fits within the viewport and shows keyboard focus', async t => {
+  const page = await browser.newPage()
+  t.after(() => page.close())
+  await page.setViewport({ width: 360, height: 720, isMobile: true, hasTouch: true })
+  await page.goto(url)
+  await page.waitForSelector(inputSelector)
+
+  const layout = await page.evaluate(selector => {
+    const input = document.querySelector(selector)
+    return {
+      pageWidth: document.documentElement.scrollWidth,
+      viewportWidth: window.innerWidth,
+      inputBottom: input.getBoundingClientRect().bottom,
+      viewportHeight: window.innerHeight,
+      direction: getComputedStyle(document.querySelector('.chat-page')).flexDirection,
+    }
+  }, inputSelector)
+  assert.equal(layout.direction, 'column')
+  assert.ok(layout.pageWidth <= layout.viewportWidth)
+  assert.ok(layout.inputBottom <= layout.viewportHeight)
+
+  await page.keyboard.press('Tab')
+  await page.focus(inputSelector)
+  assert.equal(await page.$eval(inputSelector, element => getComputedStyle(element).outlineStyle), 'solid')
+  assert.equal(await page.$eval(inputSelector, element => element.getAttribute('aria-label')), 'Ask a Formula 1 question')
+  await ask(page, 'Tell me about Lewis Hamilton')
+  await expectAnswer(page, 'Lewis Hamilton')
+  assert.equal(await page.$eval('[role="log"]', element => element.getAttribute('aria-label')), 'Chat conversation')
+})

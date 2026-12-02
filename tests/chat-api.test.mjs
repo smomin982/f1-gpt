@@ -77,5 +77,5 @@ test('retrieval replies include full evidence URLs', async t => {
   const body = JSON.stringify({ messages: [{ role: 'user', content: 'Where was the race?' }] })
   const response = await POST(request(body))
   assert.equal(response.status, 200)
-  assert.ok((await response.text()).includes(`1. ${source}`))
+  assert.ok((await response.text()).includes(`1. <${source}>`))
 })

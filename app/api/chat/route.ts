@@ -3,8 +3,8 @@ import { MAX_CHAT_BODY_BYTES, MAX_CHAT_QUESTION_LENGTH } from '../../../lib/chat
 import { getF1DemoAnswer } from '../../../lib/demo-response'
 
 function demoReply(question: string, reason: string): Response {
-  const note = "**Demo mode** · " + reason + " Historical examples are shown below. Live standings and schedules are unavailable in demo mode.";
-  return new Response(note + "\n\n" + getF1DemoAnswer(question), { headers: { "Content-Type": "text/plain" } });
+  const note = `**Demo mode** · ${reason} Historical examples are shown below. Live standings and schedules are unavailable in demo mode.`
+  return new Response(`${note}\n\n${getF1DemoAnswer(question)}`, { headers: { 'Content-Type': 'text/plain' } })
 }
 
 async function readUserMessage(request: NextRequest): Promise<string | Response> {
@@ -82,7 +82,7 @@ export async function POST(request: NextRequest) {
       let formattedResponse = ragResponse.answer
 
       if (ragResponse.sources.length > 0) {
-        const links = ragResponse.sources.map((source, index) => `${index + 1}. ${source}`)
+        const links = ragResponse.sources.map((source, index) => `${index + 1}. <${source}>`)
         formattedResponse += `\n\n**Sources**\n\n${links.join('\n')}`
       }
 
