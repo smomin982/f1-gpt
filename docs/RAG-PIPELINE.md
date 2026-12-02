@@ -47,6 +47,10 @@ This will:
 - Store 384-dimensional vectors in Astra DB
 - Process thousands of text chunks
 
+Routine seeding upserts chunks by source URL and chunk position without dropping the configured collection. Records from older seeders and surplus chunks from pages that have shrunk remain until a full rebuild.
+
+To rebuild, choose a fresh collection name and run `npm run seed -- --rebuild f1_knowledge_v2`. The script writes to the replacement and verifies a stored chunk from each source. After it reports success, update `ASTRA_DB_COLLECTION` and restart the app to switch over. The old collection remains available for rollback. If a rebuild fails, keep the current collection configured and use a fresh replacement name for the next attempt.
+
 ### 3. RAG Testing
 
 Test the RAG pipeline independently:

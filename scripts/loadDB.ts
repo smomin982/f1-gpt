@@ -1,27 +1,9 @@
-import { DataAPIClient } from "@datastax/astra-db-ts";
-import { PuppeteerWebBaseLoader } from "@langchain/community/document_loaders/web/puppeteer";
-import { pipeline } from "@xenova/transformers";
-import { RecursiveCharacterTextSplitter } from "langchain/text_splitter";
-
-import "dotenv/config"// Hide secret variables and tokens
-
-type SimilarityMetric = 'dot_product' | 'cosine'
-
-const {
-    ASTRA_DB_NAMESPACE,
-    ASTRA_DB_COLLECTION,
-    ASTRA_DB_API_ENDPOINT,
-    ASTRA_DB_APPLICATION_TOKEN
-} = process.env
-
-let embeddingModel: unknown = null
-
-const initializeEmbeddingModel = async () => {
-    if (!embeddingModel) {
-        embeddingModel = await pipeline('feature-extraction', 'Xenova/all-MiniLM-L6-v2')
-    }
-    return embeddingModel
-}
+import { DataAPIClient } from '@datastax/astra-db-ts'
+import { PuppeteerWebBaseLoader } from '@langchain/community/document_loaders/web/puppeteer'
+import { RecursiveCharacterTextSplitter } from 'langchain/text_splitter'
+import { parseArgs } from 'node:util'
+import 'dotenv/config'
+import { seedData } from './seed-data'
 
 const f1Data = [
     'https://en.wikipedia.org/wiki/Formula_One',
@@ -37,9 +19,6 @@ const f1Data = [
     'https://www.fia.com/formula-1'
 ]
 
-const client = new DataAPIClient(ASTRA_DB_APPLICATION_TOKEN)
-const db = client.db(ASTRA_DB_API_ENDPOINT!, { keyspace: ASTRA_DB_NAMESPACE })
-
 const splitter = new RecursiveCharacterTextSplitter({
     chunkSize: 512,
     chunkOverlap: 100
@@ -51,7 +30,7 @@ const scrapePage = async (url: string) => {
             headless: true
         },
         gotoOptions: {
-            waitUntil: "domcontentloaded"
+            waitUntil: 'domcontentloaded'
         },
         evaluate: async (page, browser) => {
             const result = await page.evaluate(() => document.body.innerHTML)
@@ -60,84 +39,44 @@ const scrapePage = async (url: string) => {
         }
     })
 
-    return (await loader.scrape())?.replace(/<[^>]*>?/gm, '')
+    return (await loader.scrape()).replace(/<[^>]*>?/gm, '')
 }
 
-const createCollection = async (similarityMetric: SimilarityMetric = 'dot_product') => {
-    try {
-        const res = await db.createCollection(ASTRA_DB_COLLECTION!, {
-            vector: {
-                dimension: 384,
-                metric: similarityMetric
-            }
-        })
-        console.log("Created new collection:", res)
-    } catch (error: unknown) {
-        if (error instanceof Error && error.message?.includes('Collection already exists')) {
-            console.log("Collection already exists. Checking if we need to recreate it...")
-
-            // Checking if the collection already exists, in the case, delete it and recreate it
-            try {
-                await db.dropCollection(ASTRA_DB_COLLECTION!)
-                console.log("Dropped existing collection")
-
-                const res = await db.createCollection(ASTRA_DB_COLLECTION!, {
-                    vector: {
-                        dimension: 384,
-                        metric: similarityMetric
-                    }
-                })
-                console.log("Created new collection with correct settings:", res)
-            } catch {
-                console.log("Could not recreate collection. Using existing collection.")
-            }
-        } else {
-            throw error
-        }
-    }
-}
-
-const loadSampleData = async () => {
-    const collection = await db.collection(ASTRA_DB_COLLECTION!)
-    const model = await initializeEmbeddingModel()
-
-    for await (const url of f1Data) {
-        console.log(`Processing: ${url}`)
-        const content = await scrapePage(url)
-        const chunks = await splitter.splitText(content)
-
-        for await (const chunk of chunks) {
-            const output = await (model as any)(chunk, { pooling: 'mean', normalize: true })
-            const vector = Array.from(output.data)
-
-            const res = await collection.insertOne({
-                $vector: vector,
-                text: chunk,
-                source: url
-            })
-
-            console.log(`Inserted chunk from ${url}:`, res)
-        }
-    }
-}
-
-// Main execution
 const main = async () => {
-    try {
-        console.log("Starting database seeding...")
+    const { values } = parseArgs({ options: { rebuild: { type: 'string' }, help: { type: 'boolean' } } })
+    if (values.help) {
+        console.log('Usage: npm run seed [-- --rebuild NEW_COLLECTION]')
+        return
+    }
 
-        console.log("Creating collection...")
-        await createCollection()
+    const { ASTRA_DB_NAMESPACE, ASTRA_DB_COLLECTION, ASTRA_DB_API_ENDPOINT, ASTRA_DB_APPLICATION_TOKEN } = process.env
+    if (!ASTRA_DB_COLLECTION || !ASTRA_DB_API_ENDPOINT || !ASTRA_DB_APPLICATION_TOKEN) {
+        throw new Error('Set ASTRA_DB_COLLECTION, ASTRA_DB_API_ENDPOINT, and ASTRA_DB_APPLICATION_TOKEN before seeding.')
+    }
 
-        console.log("Loading sample data...")
-        await loadSampleData()
+    const client = new DataAPIClient(ASTRA_DB_APPLICATION_TOKEN)
+    const db = client.db(ASTRA_DB_API_ENDPOINT, { keyspace: ASTRA_DB_NAMESPACE })
+    const { pipeline } = await import('@xenova/transformers')
+    const model = await pipeline('feature-extraction', 'Xenova/all-MiniLM-L6-v2')
+    const { target, written } = await seedData({
+        db,
+        activeCollection: ASTRA_DB_COLLECTION,
+        replacementCollection: values.rebuild,
+        sources: f1Data,
+        readChunks: async source => {
+            console.log('Processing:', source)
+            return splitter.splitText(await scrapePage(source))
+        },
+        embed: async text => Array.from((await model(text, { pooling: 'mean', normalize: true })).data),
+    })
 
-        console.log("Database seeding completed!")
-    } catch (error) {
-        console.error("Error during seeding:", error)
-        process.exit(1)
+    console.log('Wrote', written, 'chunks to', target)
+    if (values.rebuild !== undefined) {
+        console.log('Replacement verified. Set ASTRA_DB_COLLECTION=' + target + ' when ready to switch over.')
     }
 }
 
-// Run the main function
-main()
+main().catch(error => {
+    console.error('Error during seeding:', error)
+    process.exitCode = 1
+})
