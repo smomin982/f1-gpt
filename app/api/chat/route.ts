@@ -1,4 +1,5 @@
- import { NextRequest } from 'next/server'
+import type { NextRequest } from 'next/server'
+import { MAX_CHAT_BODY_BYTES, MAX_CHAT_QUESTION_LENGTH } from '../../../lib/chat-limits'
 
 // Fallback F1 responses for demo mode
 const getF1Response = (query: string): string => {
@@ -148,18 +149,51 @@ Feel free to ask about specific drivers, teams, races, or technical aspects!
 📚 **Sources:** formula1.com, fia.com`
 }
 
+async function readUserMessage(request: NextRequest): Promise<string | Response> {
+  const invalidQuestion = 'Please provide a question about Formula 1.'
+  if (!request.body) return new Response(invalidQuestion, { status: 400 })
+
+  const reader = request.body.getReader()
+  const decoder = new TextDecoder('utf-8', { fatal: true })
+  let body = ''
+  let bytes = 0
+  let payload: unknown
+  try {
+    for (;;) {
+      const { done, value } = await reader.read()
+      if (done) break
+      bytes += value.byteLength
+      if (bytes > MAX_CHAT_BODY_BYTES) {
+        void reader.cancel().catch(() => {})
+        return new Response('Chat request is too large.', { status: 413 })
+      }
+      body += decoder.decode(value, { stream: true })
+    }
+    payload = JSON.parse(body + decoder.decode())
+  } catch {
+    return new Response('Expected a JSON chat request.', { status: 400 })
+  } finally {
+    reader.releaseLock()
+  }
+
+  if (!payload || typeof payload !== 'object' || !('messages' in payload) || !Array.isArray(payload.messages)) {
+    return new Response(invalidQuestion, { status: 400 })
+  }
+  const message: unknown = payload.messages.at(-1)
+  if (!message || typeof message !== 'object' || !('role' in message) || message.role !== 'user'
+      || !('content' in message) || typeof message.content !== 'string' || !message.content.trim()) {
+    return new Response(invalidQuestion, { status: 400 })
+  }
+  if (message.content.length > MAX_CHAT_QUESTION_LENGTH) {
+    return new Response(`Questions must be ${MAX_CHAT_QUESTION_LENGTH} characters or fewer.`, { status: 400 })
+  }
+  return message.content.trim()
+}
+
 export async function POST(request: NextRequest) {
   try {
-    const { messages } = await request.json()
-    
-    // Get the latest user message
-    const userMessage = messages[messages.length - 1]?.content || ''
-
-    if (!userMessage.trim()) {
-      return new Response('Please provide a question about Formula 1.', { status: 400 })
-    }
-
-    console.log(`Received F1 query: "${userMessage}"`)
+    const userMessage = await readUserMessage(request)
+    if (userMessage instanceof Response) return userMessage
 
     // Check if environment variables are configured
     const requiredEnvVars = [
@@ -192,10 +226,8 @@ export async function POST(request: NextRequest) {
       const { getF1RAGService } = await import('../../../lib/rag-service')
       const ragService = getF1RAGService()
 
-      // Perform health check
-      const isHealthy = await ragService.healthCheck()
-      
-      if (!isHealthy) {
+      const ragResponse = await ragService.query(userMessage)
+      if (ragResponse.retrievedDocs.length === 0) {
         console.log("Database not ready - using demo mode")
         const demoResponse = getF1Response(userMessage)
         return new Response(`${demoResponse}
@@ -205,8 +237,6 @@ export async function POST(request: NextRequest) {
         })
       }
 
-      // Use full RAG pipeline
-      const ragResponse = await ragService.query(userMessage)
       let formattedResponse = ragResponse.answer
 
       if (ragResponse.sources.length > 0) {

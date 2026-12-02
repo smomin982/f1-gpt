@@ -74,6 +74,7 @@ async function openChat(t) {
 }
 
 async function ask(page, question) {
+  await page.waitForSelector(`${inputSelector}:not([disabled])`)
   await page.type(inputSelector, question)
   await page.click('.chat-input button[type="submit"]')
 }
@@ -124,4 +125,23 @@ test('an API failure keeps the question visible and retries it once', async t =>
   assert.equal(await page.$$eval('.message.user', elements => elements.length), 1)
   assert.equal(await page.$('.chat-error'), null)
   assert.equal(requests, 2)
+})
+
+test('a follow-up sends only the latest question and keeps both replies visible', async t => {
+  const page = await openChat(t)
+  const requests = []
+  page.on('request', request => {
+    if (new URL(request.url()).pathname === '/api/chat') {
+      requests.push(JSON.parse(request.postData()))
+    }
+  })
+
+  await ask(page, 'Tell me about Lewis Hamilton')
+  await expectAnswer(page, 'Lewis Hamilton')
+  await ask(page, 'When is the next race?')
+  await expectAnswer(page, 'F1 Race Information')
+  assert.equal(requests.length, 2)
+  assert.equal(requests[1].messages.length, 1)
+  assert.equal(requests[1].messages[0].content, 'When is the next race?')
+  assert.equal(await page.$$eval('.message.assistant .content', elements => elements.length), 2)
 })

@@ -1,5 +1,5 @@
 import { DataAPIClient, Db, Collection } from "@datastax/astra-db-ts";
-import { pipeline, FeatureExtractionPipeline } from "@xenova/transformers";
+import type { FeatureExtractionPipeline } from "@xenova/transformers";
 import "dotenv/config";
 
 interface RetrievedDocument {
@@ -16,13 +16,18 @@ interface RAGResponse {
   retrievedDocs: RetrievedDocument[];
 }
 
-class F1RAGService {
+async function loadEmbeddingModel(): Promise<FeatureExtractionPipeline> {
+  const { pipeline } = await import('@xenova/transformers');
+  return pipeline('feature-extraction', 'Xenova/all-MiniLM-L6-v2');
+}
+
+export class F1RAGService {
   private client: DataAPIClient;
   private db: Db;
-  private embeddingModel: FeatureExtractionPipeline | null = null;
+  private embeddingModel: Promise<FeatureExtractionPipeline> | null = null;
   private collection: Collection | null = null;
 
-  constructor() {
+  constructor(private readonly loadModel = loadEmbeddingModel) {
     const {
       ASTRA_DB_NAMESPACE,
       ASTRA_DB_COLLECTION,
@@ -38,11 +43,12 @@ class F1RAGService {
     this.db = this.client.db(ASTRA_DB_API_ENDPOINT, { keyspace: ASTRA_DB_NAMESPACE });
   }
 
-  private async initializeEmbeddingModel() {
+  private initializeEmbeddingModel() {
     if (!this.embeddingModel) {
-      console.log("Loading embedding model...");
-      this.embeddingModel = await pipeline('feature-extraction', 'Xenova/all-MiniLM-L6-v2') as FeatureExtractionPipeline;
-      console.log("Embedding model loaded successfully");
+      this.embeddingModel = this.loadModel().catch(error => {
+        this.embeddingModel = null;
+        throw error;
+      });
     }
     return this.embeddingModel;
   }
@@ -56,9 +62,6 @@ class F1RAGService {
 
   private async generateEmbedding(text: string): Promise<number[]> {
     const model = await this.initializeEmbeddingModel();
-    if (!model) {
-      throw new Error("Failed to initialize embedding model");
-    }
     const output = await model(text, { pooling: 'mean', normalize: true });
     return Array.from(output.data);
   }
@@ -220,8 +223,6 @@ class F1RAGService {
 
   public async query(userQuery: string): Promise<RAGResponse> {
     try {
-      console.log(`Processing F1 query: "${userQuery}"`);
-
       // Step 1: Generate embedding for the user query
       const queryEmbedding = await this.generateEmbedding(userQuery);
       console.log("Generated query embedding");

@@ -6,6 +6,7 @@ import { useChat } from 'ai/react'
 import { Orbitron } from 'next/font/google'
 import { useEffect, useRef, useState } from 'react'
 import { Sun, Moon, Copy, ThumbsUp, ThumbsDown } from 'lucide-react'
+import { MAX_CHAT_QUESTION_LENGTH } from '../lib/chat-limits'
 import PromptSuggestionsRow from './components/PromptSuggestionsRow'
 
 const orbitron = Orbitron({
@@ -17,6 +18,9 @@ export default function Home() {
   const { messages, input, handleInputChange, handleSubmit, isLoading, append, error, reload } = useChat({
     streamProtocol: 'text',
     keepLastMessageOnError: true,
+    experimental_prepareRequestBody: ({ messages }) => ({
+      messages: messages.slice(-1).map(({ role, content }) => ({ role, content })),
+    }),
   })
   const [theme, setTheme] = useState<'light' | 'dark'>('dark')
   const [mounted, setMounted] = useState(false)
@@ -158,6 +162,7 @@ export default function Home() {
             type="text"
             placeholder="Ask about F1 drivers, teams, races..."
             value={input}
+            maxLength={MAX_CHAT_QUESTION_LENGTH}
             onChange={handleInputChange}
             disabled={isLoading}
           />
