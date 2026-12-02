@@ -58,3 +58,37 @@ test('retrieval rejects weak matches and ranks excerpts with matching question t
   assert.ok(!response.answer.includes(weak))
   assert.ok(response.sources.includes('https://example.test/silverstone'))
 })
+
+test('ranking considers later chunks before truncation and cites only selected excerpts', async t => {
+  const service = new F1RAGService(async () => async () => ({ data: [1, 0] }))
+  const answer = 'The Copse apex can reward an early turn-in at qualifying speeds.'
+  const filler = [
+    'Stewards issue official decisions well after an incident is reported.',
+    'A late rain shower leaves the circuit very wet.',
+    'Drivers manage a different set of tires during practice.',
+    'Teams adjust cooling approaches according to ambient temperature.',
+    'A grandstand with a wide view attracts thousands of spectators.',
+    'Race control deploys safety cars after serious incidents.',
+    'A strong pit stop depends on rehearsed choreography.',
+    'The competing garages wear different colors during each season.',
+    'Most broadcast coverage includes a microphone near each vehicle.',
+  ].join(' ')
+  const sources = {
+    relevant: 'https://example.test/circuits/silverstone#copse',
+    background: 'https://example.test/f1/background',
+    duplicate: 'https://example.test/duplicate',
+    unused: 'https://example.test/unused',
+  }
+  t.mock.method(service, 'performSemanticSearch', async () => [
+    { text: filler, similarity: 0.9, source: sources.background },
+    { text: 'A separate article covers motorsport merchandise from around the globe.', similarity: 0.31, source: sources.unused },
+    { text: 'A separate article describes the construction of a venue in another country.', similarity: 0.2, source: 'https://example.test/weak' },
+    { text: answer, similarity: 0.61, source: sources.relevant },
+    { text: answer, similarity: 0.6, source: sources.duplicate },
+  ])
+
+  const response = await service.query('Copse apex?')
+  assert.equal(response.answer.split('\n\n')[1], answer)
+  assert.equal(response.answer.split(answer).length, 2)
+  assert.deepEqual(response.sources, [sources.relevant, sources.background])
+})

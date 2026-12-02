@@ -16,6 +16,39 @@ interface RAGResponse {
   retrievedDocs: RetrievedDocument[];
 }
 
+const sentenceSegmenter = new Intl.Segmenter('en', { granularity: 'sentence' });
+const questionWords = new Set(['about', 'from', 'have', 'tell', 'that', 'the', 'this', 'was', 'were', 'what', 'when', 'where', 'which', 'who', 'with']);
+
+function words(text: string): Set<string> {
+  return new Set(text.toLowerCase().match(/[a-z0-9]+/g) ?? []);
+}
+
+function wordOverlap(first: Set<string>, second: Set<string>): number {
+  const common = [...first].filter(word => second.has(word)).length;
+  const total = first.size + second.size - common;
+  return total ? common / total : 0;
+}
+
+function sourceUrl(source: string): string | null {
+  try {
+    const url = new URL(source);
+    return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+function answerHeading(query: string): string {
+  const lower = query.toLowerCase();
+  if (/\b(driver|pilot|racer|hamilton|verstappen|leclerc|russell|norris|alonso)s?\b/.test(lower)) return '**F1 Driver Information**';
+  if (/\b(team|constructor|mercedes|ferrari|red bull|mclaren|aston martin|alpine)s?\b/.test(lower)) return '**F1 Team Information**';
+  if (/\b(race|circuit|track|monaco|silverstone|spa|monza)s?\b/.test(lower)) return '**F1 Race Information**';
+  if (/\b(statistic|record|fastest|pole|win|point|standing)s?\b/.test(lower)) return '**F1 Statistics**';
+  if (/\b(history|past|legend|classic|old|vintage|historical)s?\b/.test(lower)) return '**F1 History**';
+  if (/\b(rule|regulation|technical|drs|kers|ers|penalty)s?\b/.test(lower)) return '**F1 Rules & Regulations**';
+  return '**F1 Information**';
+}
+
 async function loadEmbeddingModel(): Promise<FeatureExtractionPipeline> {
   const { pipeline } = await import('@xenova/transformers');
   return pipeline('feature-extraction', 'Xenova/all-MiniLM-L6-v2');
@@ -85,10 +118,10 @@ export class F1RAGService {
       const docs: RetrievedDocument[] = [];
       for await (const doc of result) {
         docs.push({
-          id: String(doc._id) || `doc_${docs.length}`,
-          text: doc.text || '',
-          source: doc.source || 'Unknown',
-          similarity: doc.$similarity || 0
+          id: String(doc._id ?? `doc_${docs.length}`),
+          text: typeof doc.text === 'string' ? doc.text : '',
+          source: typeof doc.source === 'string' ? doc.source : '',
+          similarity: typeof doc.$similarity === 'number' && Number.isFinite(doc.$similarity) ? doc.$similarity : 0,
         });
       }
 
@@ -99,126 +132,41 @@ export class F1RAGService {
     }
   }
 
-  private async generateContextualResponse(
-    query: string, 
-    retrievedDocs: RetrievedDocument[]
-  ): Promise<{ answer: string; confidence: number }> {
-    // Create context from retrieved documents
-    const context = retrievedDocs
-      .filter(doc => doc.similarity > 0.3) // Filter by similarity threshold
-      .map((doc, index) => `[Context ${index + 1}] ${doc.text.trim()}`)
-      .join('\n\n');
+  private generateContextualResponse(query: string, retrievedDocs: RetrievedDocument[]) {
+    const terms = [...words(query)].filter(word => word.length > 2 && !questionWords.has(word));
+    const candidates = retrievedDocs.flatMap(doc => {
+      const source = sourceUrl(doc.source);
+      if (doc.similarity <= 0.3 || !source) return [];
 
-    if (!context) {
+      return [...sentenceSegmenter.segment(doc.text)].flatMap(({ segment }) => {
+        const text = segment.replace(/\s+/g, ' ').trim();
+        if (text.length <= 20) return [];
+        const tokens = words(text);
+        const matches = terms.filter(word => tokens.has(word)).length;
+        return [{ text, tokens, matches, source, similarity: doc.similarity }];
+      });
+    });
+    candidates.sort((a, b) => b.matches - a.matches || b.similarity - a.similarity);
+
+    const selected: typeof candidates = [];
+    for (const candidate of candidates) {
+      if (selected.some(excerpt => wordOverlap(excerpt.tokens, candidate.tokens) > 0.8)) continue;
+      selected.push(candidate);
+      if (selected.length === 5) break;
+    }
+
+    if (!selected.length) {
       return {
         answer: "I don't have enough relevant information in my F1 database to answer that question. Could you try rephrasing or asking about a different F1 topic?",
-        confidence: 0.1
+        sources: [],
+        confidence: 0,
       };
     }
 
-    // Calculate confidence based on similarity scores and context relevance
-    const avgSimilarity = retrievedDocs.reduce((sum, doc) => sum + doc.similarity, 0) / retrievedDocs.length;
-    const confidence = Math.min(avgSimilarity * 1.2, 1.0); // Boost confidence slightly
-
-    // Generate response based on context
-    const answer = this.generateIntelligentResponse(query, context, retrievedDocs);
-
-    return { answer, confidence };
-  }
-
-  private generateIntelligentResponse(
-    query: string, 
-    context: string, 
-    retrievedDocs: RetrievedDocument[]
-  ): string {
-    // Analyze query type and context to generate appropriate response
-    const queryLower = query.toLowerCase();
-    
-    // Identify query categories
-    const isDriverQuery = /driver|pilot|racer|hamilton|verstappen|leclerc|russell|norris|alonso/.test(queryLower);
-    const isTeamQuery = /team|constructor|mercedes|ferrari|red bull|mclaren|aston martin|alpine/.test(queryLower);
-    const isRaceQuery = /race|circuit|track|monaco|silverstone|spa|monza|championship/.test(queryLower);
-    const isStatsQuery = /statistic|record|fastest|pole|win|point|standing/.test(queryLower);
-    const isHistoryQuery = /history|past|legend|classic|old|vintage|historical/.test(queryLower);
-    const isRulesQuery = /rule|regulation|technical|drs|kers|ers|penalty/.test(queryLower);
-
-    // Extract key information from context
-    const contextLines = context.split('\n\n');
-    const relevantInfo = contextLines
-      .slice(0, 3) // Use top 3 most relevant contexts
-      .map(line => line.replace(/^\[Context \d+\]\s*/, '').trim())
-      .filter(line => line.length > 50); // Filter out very short snippets
-
-    if (relevantInfo.length === 0) {
-      return "I found some F1 information but it doesn't seem directly relevant to your question. Could you please be more specific?";
-    }
-
-    // Generate category-specific response
-    let response = "";
-    
-    if (isDriverQuery) {
-      response = "🏎️ **F1 Driver Information:**\n\n";
-    } else if (isTeamQuery) {
-      response = "🏁 **F1 Team Information:**\n\n";
-    } else if (isRaceQuery) {
-      response = "🏆 **F1 Race Information:**\n\n";
-    } else if (isStatsQuery) {
-      response = "📊 **F1 Statistics:**\n\n";
-    } else if (isHistoryQuery) {
-      response = "📚 **F1 History:**\n\n";
-    } else if (isRulesQuery) {
-      response = "📋 **F1 Rules & Regulations:**\n\n";
-    } else {
-      response = "🏎️ **F1 Information:**\n\n";
-    }
-
-    // Synthesize information from multiple sources
-    const synthesizedInfo = this.synthesizeInformation(relevantInfo, queryLower);
-    response += synthesizedInfo;
-
-    // Add confidence indicator
-    const avgSimilarity = retrievedDocs.reduce((sum, doc) => sum + doc.similarity, 0) / retrievedDocs.length;
-    if (avgSimilarity > 0.7) {
-      response += "\n\n✅ *High confidence answer based on reliable F1 sources.*";
-    } else if (avgSimilarity > 0.5) {
-      response += "\n\n⚠️ *Moderate confidence - you may want to verify this information.*";
-    }
-
-    return response;
-  }
-
-  private synthesizeInformation(contexts: string[], query: string): string {
-    // Combine and deduplicate information from multiple contexts
-    const sentences = contexts
-      .flatMap(context => context.split(/[.!?]+/))
-      .map(sentence => sentence.trim())
-      .filter(sentence => sentence.length > 20)
-      .filter((sentence, index, arr) => 
-        // Remove duplicates and very similar sentences
-        arr.findIndex(s => this.calculateSimilarity(s, sentence) > 0.8) === index
-      )
-      .slice(0, 8); // Limit to 8 most relevant sentences
-
-    // Prioritize sentences that match query keywords
-    const queryWords = query.split(/\s+/).filter(word => word.length > 3);
-    const prioritized = sentences.sort((a, b) => {
-      const aScore = queryWords.reduce((score, word) => 
-        a.toLowerCase().includes(word) ? score + 1 : score, 0);
-      const bScore = queryWords.reduce((score, word) => 
-        b.toLowerCase().includes(word) ? score + 1 : score, 0);
-      return bScore - aScore;
-    });
-
-    return prioritized.slice(0, 5).join('. ') + '.';
-  }
-
-  private calculateSimilarity(str1: string, str2: string): number {
-    // Simple text similarity calculation
-    const words1 = str1.toLowerCase().split(/\s+/);
-    const words2 = str2.toLowerCase().split(/\s+/);
-    const intersection = words1.filter(word => words2.includes(word));
-    const union = [...new Set([...words1, ...words2])];
-    return intersection.length / union.length;
+    const answer = `${answerHeading(query)}\n\n${selected.map(excerpt => excerpt.text).join('\n\n')}`;
+    const sources = [...new Set(selected.map(excerpt => excerpt.source))];
+    const confidence = Math.min(selected.reduce((total, excerpt) => total + excerpt.similarity, 0) / selected.length, 1);
+    return { answer, sources, confidence };
   }
 
   public async query(userQuery: string): Promise<RAGResponse> {
@@ -240,13 +188,7 @@ export class F1RAGService {
         };
       }
 
-      // Step 3: Generate contextual response
-      const { answer, confidence } = await this.generateContextualResponse(userQuery, retrievedDocs);
-
-      // Step 4: Extract unique sources
-      const sources = [...new Set(retrievedDocs.map(doc => doc.source))].slice(0, 3);
-
-      console.log(`Generated response with confidence: ${confidence.toFixed(2)}`);
+      const { answer, sources, confidence } = this.generateContextualResponse(userQuery, retrievedDocs);
 
       return {
         answer,

@@ -5,8 +5,10 @@ import { createServer } from 'node:net'
 import { after, before, test } from 'node:test'
 import { setTimeout as delay } from 'node:timers/promises'
 import puppeteer from 'puppeteer'
+import 'ts-node/register'
 
-const require = createRequire(import.meta.url)
+const load = createRequire(import.meta.url)
+const { extractSourceText } = load('../scripts/source-text')
 const inputSelector = '.chat-input input'
 let server
 let browser
@@ -25,7 +27,7 @@ before(async () => {
   url = `http://127.0.0.1:${port}`
 
   const nextCommand = process.env.F1GPT_TEST_PRODUCTION === '1' ? 'start' : 'dev'
-  server = spawn(process.execPath, [require.resolve('next/dist/bin/next'), nextCommand, '--hostname', '127.0.0.1', '--port', String(port)], {
+  server = spawn(process.execPath, [load.resolve('next/dist/bin/next'), nextCommand, '--hostname', '127.0.0.1', '--port', String(port)], {
     env: {
       ...process.env,
       ASTRA_DB_API_ENDPOINT: '',
@@ -101,7 +103,7 @@ test('a typed question displays the plain-text demo response', async t => {
 test('a prompt suggestion submits and displays its response', async t => {
   const page = await openChat(t)
   await page.locator('button ::-p-text(Rules)').click()
-  await page.locator('button[aria-label="Ask: Explain F1 DRS system and rules"]').click()
+  await page.locator('button[aria-label="Ask: How did DRS work in the 2024 F1 season?"]').click()
   await expectAnswer(page, 'F1 Technical Information')
 })
 
@@ -144,4 +146,27 @@ test('a follow-up sends only the latest question and keeps both replies visible'
   assert.equal(requests[1].messages.length, 1)
   assert.equal(requests[1].messages[0].content, 'When is the next race?')
   assert.equal(await page.$$eval('.message.assistant .content', elements => elements.length), 2)
+})
+
+test('source extraction keeps article paragraphs and table cells while removing boilerplate', async t => {
+  const page = await browser.newPage()
+  t.after(() => page.close())
+  await page.setContent(`
+    <header>Site header</header>
+    <main>
+      <h1>British Grand Prix</h1>
+      <nav>Main menu</nav>
+      <article>
+        <p>The race took place at <strong>Silverstone</strong>.</p>
+        <table><tr><th>Year</th><td>1950</td></tr></table>
+        <p hidden>Hidden promotion</p>
+        <aside>Newsletter sign-up</aside>
+      </article>
+    </main>
+    <footer>Site footer</footer>
+  `)
+  const extracted = await page.evaluate(extractSourceText)
+  assert.match(extracted, /British Grand Prix\n+The race took place at Silverstone\./)
+  assert.match(extracted, /Year 1950/)
+  assert.doesNotMatch(extracted, /Main menu|Newsletter|Site header|Site footer|Hidden promotion/)
 })

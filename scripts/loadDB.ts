@@ -4,6 +4,7 @@ import { RecursiveCharacterTextSplitter } from 'langchain/text_splitter'
 import { parseArgs } from 'node:util'
 import 'dotenv/config'
 import { seedData } from './seed-data'
+import { extractSourceText } from './source-text'
 
 const f1Data = [
     'https://en.wikipedia.org/wiki/Formula_One',
@@ -32,14 +33,10 @@ const scrapePage = async (url: string) => {
         gotoOptions: {
             waitUntil: 'domcontentloaded'
         },
-        evaluate: async (page, browser) => {
-            const result = await page.evaluate(() => document.body.innerHTML)
-            await browser.close()
-            return result
-        }
+        evaluate: page => page.evaluate(extractSourceText)
     })
 
-    return (await loader.scrape()).replace(/<[^>]*>?/gm, '')
+    return loader.scrape()
 }
 
 const main = async () => {

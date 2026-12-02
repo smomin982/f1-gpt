@@ -24,71 +24,71 @@ const PromptSuggestionsRow: React.FC<PromptSuggestionsRowProps> = ({ onSuggestio
   const allPromptSuggestions: PromptSuggestion[] = useMemo(() => [
     {
       id: '1',
-      text: "Who is the current Formula One World Champion?",
+      text: "Which seasons did Lewis Hamilton win the F1 title?",
       emoji: "🏆",
-      description: "Current season championship leader",
+      description: "Hamilton’s seven championship seasons",
       category: 'drivers',
-      keywords: ['champion', 'winner', 'title', 'current']
+      keywords: ['Hamilton', 'titles', 'history']
     },
     {
       id: '2', 
-      text: "Which F1 team has the fastest car this season?",
+      text: "Who won the 2023 Constructors’ Championship?",
       emoji: "🏎️",
-      description: "Performance analysis and team rankings",
+      description: "The 2023 team standings",
       category: 'teams',
-      keywords: ['fastest', 'performance', 'car', 'speed']
+      keywords: ['constructors', 'standings', '2023']
     },
     {
       id: '3',
-      text: "When is the next Formula 1 race?",
+      text: "Where was the first Formula 1 World Championship race held?",
       emoji: "🏁",
-      description: "Upcoming race schedule and calendar",
+      description: "The opening round of the 1950 season",
       category: 'races',
-      keywords: ['next', 'schedule', 'calendar', 'upcoming']
+      keywords: ['Silverstone', '1950', 'race']
     },
     {
       id: '4',
-      text: "What are the latest F1 driver transfers?",
+      text: "Which F1 titles did Max Verstappen win from 2021 to 2024?",
       emoji: "🔄",
-      description: "Recent driver moves and rumors",
+      description: "Verstappen’s four consecutive titles",
       category: 'drivers',
-      keywords: ['transfer', 'moves', 'driver', 'changes']
+      keywords: ['Verstappen', 'championship', '2024']
     },
     {
       id: '5',
-      text: "Show me lap record statistics",
+      text: "What was the fastest lap at the 2019 British Grand Prix?",
       emoji: "⚡",
-      description: "Speed records and performance data",
+      description: "The fastest race lap at Silverstone in 2019",
       category: 'stats',
-      keywords: ['record', 'fastest', 'lap', 'statistics']
+      keywords: ['fastest', 'lap', '2019']
     },
     {
       id: '6',
-      text: "Explain F1 DRS system and rules",
+      text: "How did DRS work in the 2024 F1 season?",
       emoji: "📋",
-      description: "Technical regulations and systems",
+      description: "The 2024 drag reduction rules",
       category: 'rules',
-      keywords: ['DRS', 'rules', 'regulations', 'technical']
+      keywords: ['DRS', 'rules', '2024']
     },
     {
       id: '7',
-      text: "Which circuits are new to F1 this season?",
+      text: "What happened at the 1950 British Grand Prix?",
       emoji: "🗺️",
-      description: "Track information and circuit details",
+      description: "Silverstone’s first championship race",
       category: 'races',
-      keywords: ['circuits', 'tracks', 'new', 'venues']
+      keywords: ['Silverstone', 'Farina', '1950']
     },
     {
       id: '8',
-      text: "Compare Hamilton vs Verstappen career stats",
+      text: "Who won the Drivers’ Championship in 2023?",
       emoji: "📊",
-      description: "Driver comparison and achievements",
+      description: "The 2023 drivers’ standings",
       category: 'stats',
-      keywords: ['compare', 'Hamilton', 'Verstappen', 'stats']
+      keywords: ['drivers', 'standings', '2023']
     },
     {
       id: '9',
-      text: "Tell me about F1 history and legends",
+      text: "How did the Formula 1 World Championship begin in 1950?",
       emoji: "📚",
       description: "Historical moments and legendary drivers",
       category: 'history',
@@ -96,11 +96,11 @@ const PromptSuggestionsRow: React.FC<PromptSuggestionsRowProps> = ({ onSuggestio
     },
     {
       id: '10',
-      text: "What are the current constructor standings?",
+      text: "Where did Mercedes finish in the 2023 Constructors’ Championship?",
       emoji: "🏭",
-      description: "Team championship positions",
+      description: "Mercedes’ 2023 championship result",
       category: 'teams',
-      keywords: ['constructor', 'standings', 'team', 'points']
+      keywords: ['Mercedes', 'standings', '2023']
     }
   ], [])
 

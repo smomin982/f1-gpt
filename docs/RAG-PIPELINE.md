@@ -4,8 +4,8 @@
 
 1. The chat page posts the latest user question to `/api/chat`.
 2. Xenova Transformers embeds the question locally using `all-MiniLM-L6-v2` with mean pooling and normalization.
-3. Astra DB returns up to eight vector matches. The service filters weak matches, deduplicates excerpts, and ranks sentences by keyword overlap.
-4. The route returns a formatted reply as plain text with a source list. Missing credentials, an empty collection, or a dependency error trigger a demo response.
+3. Astra DB returns up to eight vector matches. The service filters weak matches, ranks sentences by keyword overlap and similarity, then selects up to five distinct excerpts.
+4. The route returns a formatted reply as plain text with the full URLs for those excerpts. Missing credentials, an empty collection, or a dependency error trigger a clearly labeled historical demo response.
 
 The embedding model runs locally after its model files become available. Ingestion and search use the same model and 384-dimensional vectors. The seeder creates new collections with dot-product similarity.
 
@@ -28,7 +28,7 @@ The namespace is optional. Start the Next.js app after setting the variables.
 npm run seed
 ```
 
-Puppeteer opens the 11 URLs in `scripts/loadDB.ts`. LangChain makes chunks up to 512 characters with 100 characters of overlap. The seeder upserts chunks by source URL and position. Records from older seeders and surplus chunks from pages that have shrunk remain until a full rebuild.
+Puppeteer opens the 11 URLs in `scripts/loadDB.ts` and extracts the main page text with navigation, forms, and other boilerplate removed. LangChain makes chunks up to 512 characters with 100 characters of overlap. The seeder upserts chunks by source URL and position. Records from older seeders and surplus chunks from pages that have shrunk remain until a full rebuild.
 
 ```sh
 npm run seed -- --rebuild f1_knowledge_v2
