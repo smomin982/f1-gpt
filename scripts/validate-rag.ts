@@ -1,4 +1,5 @@
 import { getF1RAGService } from '../lib/rag-service'
+import { hasRetrievedAnswer, runDiagnostic } from './rag-diagnostics'
 
 async function validateRAGSetup() {
   console.log("🏎️ F1GPT RAG Pipeline Validation\n")
@@ -63,12 +64,11 @@ async function validateRAGSetup() {
     console.log(`📄 Retrieved ${response.retrievedDocs.length} documents`)
     console.log(`🔗 Found ${response.sources.length} sources`)
 
-    if (response.answer && response.answer.length > 50) {
-      console.log("✅ Generated meaningful response")
-      console.log(`📝 Preview: ${response.answer.substring(0, 100)}...`)
-    } else {
-      console.log("⚠️  Response seems too short or generic")
+    if (!hasRetrievedAnswer(response)) {
+      console.error('❌ The sample query did not return a usable retrieved answer.')
+      return false
     }
+    console.log(`📝 Preview: ${response.answer.substring(0, 100)}...`)
 
     console.log("\n🎉 RAG Pipeline Validation: PASSED")
     console.log("\n🏁 Your F1GPT is ready to race!")
@@ -95,7 +95,7 @@ async function validateRAGSetup() {
 
 // Run validation if called directly
 if (require.main === module) {
-  validateRAGSetup().catch(console.error)
+  void runDiagnostic(validateRAGSetup)
 }
 
 export { validateRAGSetup }

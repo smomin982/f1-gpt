@@ -1,16 +1,10 @@
 import { getF1RAGService } from '../lib/rag-service'
+import { hasRetrievedAnswer, runDiagnostic } from './rag-diagnostics'
 
 const testQueries = [
-  "Who is the current Formula 1 World Champion?",
-  "Which F1 team has the fastest car this season?",
+  "What is Formula 1?",
   "Tell me about Lewis Hamilton's career",
-  "What are the F1 technical regulations for 2024?",
-  "Which circuits are new to F1 this season?",
-  "Compare Hamilton vs Verstappen career stats",
-  "When is the next Formula 1 race?",
-  "What is DRS in Formula 1?",
-  "Tell me about Formula 1 history",
-  "What are the current constructor standings?"
+  "What is the Formula 1 Constructors' Championship?"
 ]
 
 async function testRAGService() {
@@ -26,12 +20,11 @@ async function testRAGService() {
 
     if (!isHealthy) {
       console.log("RAG service is not healthy. Please check your database connection and run 'npm run seed' first.")
-      return
+      return false
     }
 
-    // Test a few queries
-    for (let i = 0; i < Math.min(3, testQueries.length); i++) {
-      const query = testQueries[i]
+    let passed = true
+    for (const [i, query] of testQueries.entries()) {
       console.log(`\n🔍 Testing Query ${i + 1}: "${query}"`)
       console.log("=" + "=".repeat(50))
 
@@ -46,6 +39,11 @@ async function testRAGService() {
         console.log(`🔗 Sources: ${response.sources.length}`)
         console.log("\n📝 **Answer:**")
         console.log(response.answer)
+
+        if (!hasRetrievedAnswer(response)) {
+          console.error('❌ Query did not return a usable retrieved answer.')
+          passed = false
+        }
         
         if (response.sources.length > 0) {
           console.log("\n📚 **Sources:**")
@@ -64,21 +62,24 @@ async function testRAGService() {
 
       } catch (error) {
         console.error(`❌ Error testing query "${query}":`, error)
+        passed = false
       }
 
       console.log("\n" + "-".repeat(60))
     }
 
-    console.log("\n✅ RAG Service testing completed!")
+    console.log(passed ? '\n✅ All sample queries passed.' : '\n❌ One or more sample queries failed.')
+    return passed
 
   } catch (error) {
     console.error("❌ Failed to test RAG service:", error)
+    return false
   }
 }
 
 // Run the test
 if (require.main === module) {
-  testRAGService().catch(console.error)
+  void runDiagnostic(testRAGService)
 }
 
 export { testRAGService }

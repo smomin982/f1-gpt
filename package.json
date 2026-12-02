@@ -6,6 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "test": "node --test \"tests/*.test.mjs\"",
     "test:chat": "node --test tests/chat-browser.test.mjs",
     "seed": "ts-node ./scripts/loadDB.ts",
     "test-rag": "ts-node ./scripts/test-rag.ts",
