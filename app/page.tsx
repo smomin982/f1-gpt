@@ -14,7 +14,10 @@ const orbitron = Orbitron({
 })
 
 export default function Home() {
-  const { messages, input, handleInputChange, handleSubmit, isLoading, append } = useChat()
+  const { messages, input, handleInputChange, handleSubmit, isLoading, append, error, reload } = useChat({
+    streamProtocol: 'text',
+    keepLastMessageOnError: true,
+  })
   const [theme, setTheme] = useState<'light' | 'dark'>('dark')
   const [mounted, setMounted] = useState(false)
   const chatEndRef = useRef<HTMLDivElement>(null)
@@ -138,6 +141,12 @@ export default function Home() {
                   <span></span><span></span><span></span>
                 </div>
               </div>
+            </div>
+          )}
+          {error && !isLoading && (
+            <div className="chat-error">
+              <p role="alert">F1GPT couldn’t answer. Please try again.</p>
+              <button type="button" onClick={() => void reload()}>Retry</button>
             </div>
           )}
           <div ref={chatEndRef} />

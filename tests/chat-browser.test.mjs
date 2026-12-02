@@ -1,0 +1,118 @@
+import assert from 'node:assert/strict'
+import { spawn } from 'node:child_process'
+import { createRequire } from 'node:module'
+import { createServer } from 'node:net'
+import { after, before, test } from 'node:test'
+import { setTimeout as delay } from 'node:timers/promises'
+import puppeteer from 'puppeteer'
+
+const require = createRequire(import.meta.url)
+const inputSelector = '.chat-input input'
+let server
+let browser
+let url
+
+before(async () => {
+  const listener = createServer()
+  await new Promise((resolve, reject) => {
+    listener.once('error', reject)
+    listener.listen(0, '127.0.0.1', resolve)
+  })
+  const { port } = listener.address()
+  await new Promise((resolve, reject) => {
+    listener.close(error => error ? reject(error) : resolve())
+  })
+  url = `http://127.0.0.1:${port}`
+
+  server = spawn(process.execPath, [require.resolve('next/dist/bin/next'), 'dev', '--hostname', '127.0.0.1', '--port', String(port)], {
+    env: {
+      ...process.env,
+      ASTRA_DB_API_ENDPOINT: '',
+      ASTRA_DB_APPLICATION_TOKEN: '',
+      ASTRA_DB_COLLECTION: '',
+      NEXT_TELEMETRY_DISABLED: '1',
+    },
+    windowsHide: true,
+  })
+
+  let output = ''
+  server.stdout.on('data', chunk => { output += chunk })
+  server.stderr.on('data', chunk => { output += chunk })
+  server.on('error', error => { output += error.message })
+  const deadline = Date.now() + 90_000
+  while (Date.now() < deadline && server.exitCode === null) {
+    const response = await fetch(url, { signal: AbortSignal.timeout(10_000) }).catch(() => null)
+    if (response?.ok) {
+      await response.body?.cancel()
+      break
+    }
+    await response?.body?.cancel()
+    await delay(250)
+  }
+  assert.ok(Date.now() < deadline && server.exitCode === null, `Next.js did not start:\n${output}`)
+
+  browser = await puppeteer.launch({
+    args: process.env.CI ? ['--no-sandbox'] : [],
+  })
+})
+
+after(async () => {
+  try {
+    await browser?.close()
+  } finally {
+    server?.kill()
+  }
+})
+
+async function openChat(t) {
+  const page = await browser.newPage()
+  t.after(() => page.close())
+  await page.goto(url)
+  await page.waitForSelector(inputSelector)
+  return page
+}
+
+async function ask(page, question) {
+  await page.type(inputSelector, question)
+  await page.click('.chat-input button[type="submit"]')
+}
+
+async function expectAnswer(page, answer) {
+  await page.waitForFunction(text => Array.from(document.querySelectorAll('.message.assistant .content'))
+    .some(message => message.textContent.includes(text)), {}, answer)
+}
+
+test('a typed question displays the plain-text demo response', async t => {
+  const page = await openChat(t)
+  await ask(page, 'Tell me about Lewis Hamilton')
+  await expectAnswer(page, 'Lewis Hamilton')
+})
+
+test('a prompt suggestion submits and displays its response', async t => {
+  const page = await openChat(t)
+  await page.locator('button ::-p-text(Rules)').click()
+  await page.locator('button[aria-label="Ask: Explain F1 DRS system and rules"]').click()
+  await expectAnswer(page, 'F1 Technical Information')
+})
+
+test('an API failure keeps the question visible and retries it once', async t => {
+  const page = await openChat(t)
+  let requests = 0
+  await page.setRequestInterception(true)
+  page.on('request', request => {
+    if (new URL(request.url()).pathname === '/api/chat' && requests++ === 0) {
+      return request.respond({ status: 500, body: 'Simulated failure' })
+    }
+    return request.continue()
+  })
+
+  const question = 'Tell me about Lewis Hamilton'
+  await ask(page, question)
+  await page.waitForSelector('[role="alert"]')
+  assert.equal(await page.$eval('.message.user .content', element => element.textContent), question)
+  await page.click('.chat-error button')
+  await expectAnswer(page, 'Lewis Hamilton')
+  assert.equal(await page.$$eval('.message.user', elements => elements.length), 1)
+  assert.equal(await page.$('.chat-error'), null)
+  assert.equal(requests, 2)
+})
