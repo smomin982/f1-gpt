@@ -7,6 +7,7 @@ const load = createRequire(import.meta.url)
 const { POST } = load('../app/api/chat/route')
 const { F1RAGService } = load('../lib/rag-service')
 const { MAX_CHAT_BODY_BYTES, MAX_CHAT_QUESTION_LENGTH } = load('../lib/chat-limits')
+delete process.env.F1GPT_GROQ_KEY
 const astraVariables = ['ASTRA_DB_API_ENDPOINT', 'ASTRA_DB_APPLICATION_TOKEN', 'ASTRA_DB_COLLECTION']
 for (const name of astraVariables) delete process.env[name]
 
@@ -56,13 +57,17 @@ test('a valid latest user question still returns a plain-text demo answer', asyn
   assert.ok(log.mock.calls.every(({ arguments: args }) => !args.join(' ').includes(prompt.trim())))
 })
 
-test('demo answers label historical examples and disavow live schedules', async () => {
-  const body = JSON.stringify({ messages: [{ role: 'user', content: 'When is the next race?' }] })
-  const text = await (await POST(request(body))).text()
-  assert.match(text, /\*\*Demo mode\*\*/)
-  assert.match(text, /Live standings and schedules are unavailable/)
-  assert.match(text, /May 13, 1950/)
-  assert.match(text, /https:\/\/www\.formula1\.com\//)
+test('race questions and contextual points use dashboard data without Astra', async t => {
+  const { fallback } = load('../lib/season')
+  t.mock.method(load('../lib/load-season'), 'loadSeason', async () => ({data:fallback,cached:true}))
+  const ask = async (...questions) => (await POST(request(JSON.stringify({
+    messages: questions.map(content => ({role:'user',content})), timeZone:'Invalid/Zone',
+  })))).text()
+  const text = await ask('When is the next race?')
+  assert.match(text, /Race calendar/)
+  assert.match(text, /Saved data/)
+  assert.doesNotMatch(text, /1950|Demo mode/)
+  assert.match(await ask('Tell me about Hamilton','How many points does he have?'), /Lewis Hamilton.*283 points/)
 })
 
 test('retrieval replies include full evidence URLs', async t => {
@@ -78,4 +83,41 @@ test('retrieval replies include full evidence URLs', async t => {
   const response = await POST(request(body))
   assert.equal(response.status, 200)
   assert.ok((await response.text()).includes(`1. <${source}>`))
+})
+
+test('Groq answers without Astra and falls back on rate limits', async t => {
+  const original = process.env
+  t.after(() => { process.env = original })
+  process.env = { ...original, F1GPT_GROQ_KEY:'test-only' }
+  const mock = t.mock.method(globalThis,'fetch', async () =>
+    Response.json({choices:[{message:{content:'An undercut uses fresh tyres.'}}]}))
+  const ask = async () => (await POST(request(JSON.stringify({messages:[
+    {role:'user',content:'What is an undercut?'}
+  ]})))).text()
+  assert.match(await ask(), /An undercut uses fresh tyres/)
+  const [url,options] = mock.mock.calls[0].arguments
+  assert.equal(url.hostname,'api.groq.com')
+  assert.equal(new Headers(options.headers).get('Authorization'),'Bearer test-only')
+  mock.mock.mockImplementation(async () => new Response('',{status:429}))
+  assert.match(await ask(), /rate limit reached/)
+})
+
+test('historical head-to-head and disputed claims use official results without model requests', async t => {
+  const network = t.mock.method(globalThis, 'fetch', async () => { throw Error('Unexpected network request') })
+  const messages = []
+  async function ask(content) {
+    messages.push({role:'user',content})
+    return (await POST(request(JSON.stringify({messages})))).text()
+  }
+  const comparison = await ask('Compare Verstappen vs Hamilton head to head from 2021 to 2026')
+  assert.match(comparison,/Grand Prix wins · 66–11/)
+  assert.match(comparison,/Finished ahead · 91–26/)
+  assert.match(comparison,/2623.5 vs 1523.5/)
+  assert.match(comparison,/2026\/races/)
+  const reply = await ask('Are you sure hamilton won 5 races in 2023?')
+  assert.match(reply,/No\. \*\*Lewis Hamilton won 0 of 22/)
+  assert.match(reply,/2023\/races/)
+  assert.match(await ask('What about 2024?'),/Lewis Hamilton · 2 GP wins/)
+  assert.match(await ask('How many races did Norris win in 2024?'),/Lando Norris won 4 of 24/)
+  assert.equal(network.mock.calls.length,0)
 })

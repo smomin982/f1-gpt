@@ -1,8 +1,11 @@
+import '@fontsource/barlow-condensed/latin-700.css'
+import '@fontsource/barlow-condensed/latin-800-italic.css'
+import '@fontsource-variable/archivo/index.css'
 import './global.css'
 
 export const metadata = {
     title: 'F1GPT',
-    description: 'A GPT-based application for Formula 1 fans'
+    description: 'Compare Formula 1 drivers, check race times and explore championship results.'
 }
 
 const RootLayout = ({ children }: { children: React.ReactNode }) => {

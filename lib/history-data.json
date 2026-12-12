@@ -1,0 +1,866 @@
+{
+  "2021": {
+    "drivers": [
+      {
+        "name": "Max Verstappen",
+        "rank": 1,
+        "points": 395.5,
+        "wins": 10
+      },
+      {
+        "name": "Lewis Hamilton",
+        "rank": 2,
+        "points": 387.5,
+        "wins": 8
+      },
+      {
+        "name": "Valtteri Bottas",
+        "rank": 3,
+        "points": 226,
+        "wins": 1
+      },
+      {
+        "name": "Sergio Perez",
+        "rank": 4,
+        "points": 190,
+        "wins": 1
+      },
+      {
+        "name": "Carlos Sainz",
+        "rank": 5,
+        "points": 164.5,
+        "wins": 0
+      },
+      {
+        "name": "Lando Norris",
+        "rank": 6,
+        "points": 160,
+        "wins": 0
+      },
+      {
+        "name": "Charles Leclerc",
+        "rank": 7,
+        "points": 159,
+        "wins": 0
+      },
+      {
+        "name": "Daniel Ricciardo",
+        "rank": 8,
+        "points": 115,
+        "wins": 1
+      },
+      {
+        "name": "Pierre Gasly",
+        "rank": 9,
+        "points": 110,
+        "wins": 0
+      },
+      {
+        "name": "Fernando Alonso",
+        "rank": 10,
+        "points": 81,
+        "wins": 0
+      },
+      {
+        "name": "Esteban Ocon",
+        "rank": 11,
+        "points": 74,
+        "wins": 1
+      },
+      {
+        "name": "Sebastian Vettel",
+        "rank": 12,
+        "points": 43,
+        "wins": 0
+      },
+      {
+        "name": "Lance Stroll",
+        "rank": 13,
+        "points": 34,
+        "wins": 0
+      },
+      {
+        "name": "Yuki Tsunoda",
+        "rank": 14,
+        "points": 32,
+        "wins": 0
+      },
+      {
+        "name": "George Russell",
+        "rank": 15,
+        "points": 16,
+        "wins": 0
+      },
+      {
+        "name": "Kimi Räikkönen",
+        "rank": 16,
+        "points": 10,
+        "wins": 0
+      },
+      {
+        "name": "Nicholas Latifi",
+        "rank": 17,
+        "points": 7,
+        "wins": 0
+      },
+      {
+        "name": "Antonio Giovinazzi",
+        "rank": 18,
+        "points": 3,
+        "wins": 0
+      },
+      {
+        "name": "Mick Schumacher",
+        "rank": 19,
+        "points": 0,
+        "wins": 0
+      },
+      {
+        "name": "Robert Kubica",
+        "rank": 20,
+        "points": 0,
+        "wins": 0
+      },
+      {
+        "name": "Nikita Mazepin",
+        "rank": 21,
+        "points": 0,
+        "wins": 0
+      }
+    ],
+    "races": 22,
+    "ahead": {
+      "Max Verstappen": 11,
+      "Lewis Hamilton": 8
+    }
+  },
+  "2022": {
+    "drivers": [
+      {
+        "name": "Max Verstappen",
+        "rank": 1,
+        "points": 454,
+        "wins": 15
+      },
+      {
+        "name": "Charles Leclerc",
+        "rank": 2,
+        "points": 308,
+        "wins": 3
+      },
+      {
+        "name": "Sergio Perez",
+        "rank": 3,
+        "points": 305,
+        "wins": 2
+      },
+      {
+        "name": "George Russell",
+        "rank": 4,
+        "points": 275,
+        "wins": 1
+      },
+      {
+        "name": "Carlos Sainz",
+        "rank": 5,
+        "points": 246,
+        "wins": 1
+      },
+      {
+        "name": "Lewis Hamilton",
+        "rank": 6,
+        "points": 240,
+        "wins": 0
+      },
+      {
+        "name": "Lando Norris",
+        "rank": 7,
+        "points": 122,
+        "wins": 0
+      },
+      {
+        "name": "Esteban Ocon",
+        "rank": 8,
+        "points": 92,
+        "wins": 0
+      },
+      {
+        "name": "Fernando Alonso",
+        "rank": 9,
+        "points": 81,
+        "wins": 0
+      },
+      {
+        "name": "Valtteri Bottas",
+        "rank": 10,
+        "points": 49,
+        "wins": 0
+      },
+      {
+        "name": "Daniel Ricciardo",
+        "rank": 11,
+        "points": 37,
+        "wins": 0
+      },
+      {
+        "name": "Sebastian Vettel",
+        "rank": 12,
+        "points": 37,
+        "wins": 0
+      },
+      {
+        "name": "Kevin Magnussen",
+        "rank": 13,
+        "points": 25,
+        "wins": 0
+      },
+      {
+        "name": "Pierre Gasly",
+        "rank": 14,
+        "points": 23,
+        "wins": 0
+      },
+      {
+        "name": "Lance Stroll",
+        "rank": 15,
+        "points": 18,
+        "wins": 0
+      },
+      {
+        "name": "Mick Schumacher",
+        "rank": 16,
+        "points": 12,
+        "wins": 0
+      },
+      {
+        "name": "Yuki Tsunoda",
+        "rank": 17,
+        "points": 12,
+        "wins": 0
+      },
+      {
+        "name": "Zhou Guanyu",
+        "rank": 18,
+        "points": 6,
+        "wins": 0
+      },
+      {
+        "name": "Alexander Albon",
+        "rank": 19,
+        "points": 4,
+        "wins": 0
+      },
+      {
+        "name": "Nicholas Latifi",
+        "rank": 20,
+        "points": 2,
+        "wins": 0
+      },
+      {
+        "name": "Nyck De Vries",
+        "rank": 21,
+        "points": 2,
+        "wins": 0
+      },
+      {
+        "name": "Nico Hulkenberg",
+        "rank": 22,
+        "points": 0,
+        "wins": 0
+      }
+    ],
+    "races": 22,
+    "ahead": {
+      "Max Verstappen": 16,
+      "Lewis Hamilton": 2
+    }
+  },
+  "2023": {
+    "drivers": [
+      {
+        "name": "Max Verstappen",
+        "rank": 1,
+        "points": 575,
+        "wins": 19
+      },
+      {
+        "name": "Sergio Perez",
+        "rank": 2,
+        "points": 285,
+        "wins": 2
+      },
+      {
+        "name": "Lewis Hamilton",
+        "rank": 3,
+        "points": 234,
+        "wins": 0
+      },
+      {
+        "name": "Fernando Alonso",
+        "rank": 4,
+        "points": 206,
+        "wins": 0
+      },
+      {
+        "name": "Charles Leclerc",
+        "rank": 5,
+        "points": 206,
+        "wins": 0
+      },
+      {
+        "name": "Lando Norris",
+        "rank": 6,
+        "points": 205,
+        "wins": 0
+      },
+      {
+        "name": "Carlos Sainz",
+        "rank": 7,
+        "points": 200,
+        "wins": 1
+      },
+      {
+        "name": "George Russell",
+        "rank": 8,
+        "points": 175,
+        "wins": 0
+      },
+      {
+        "name": "Oscar Piastri",
+        "rank": 9,
+        "points": 97,
+        "wins": 0
+      },
+      {
+        "name": "Lance Stroll",
+        "rank": 10,
+        "points": 74,
+        "wins": 0
+      },
+      {
+        "name": "Pierre Gasly",
+        "rank": 11,
+        "points": 62,
+        "wins": 0
+      },
+      {
+        "name": "Esteban Ocon",
+        "rank": 12,
+        "points": 58,
+        "wins": 0
+      },
+      {
+        "name": "Alexander Albon",
+        "rank": 13,
+        "points": 27,
+        "wins": 0
+      },
+      {
+        "name": "Yuki Tsunoda",
+        "rank": 14,
+        "points": 17,
+        "wins": 0
+      },
+      {
+        "name": "Valtteri Bottas",
+        "rank": 15,
+        "points": 10,
+        "wins": 0
+      },
+      {
+        "name": "Nico Hulkenberg",
+        "rank": 16,
+        "points": 9,
+        "wins": 0
+      },
+      {
+        "name": "Daniel Ricciardo",
+        "rank": 17,
+        "points": 6,
+        "wins": 0
+      },
+      {
+        "name": "Zhou Guanyu",
+        "rank": 18,
+        "points": 6,
+        "wins": 0
+      },
+      {
+        "name": "Kevin Magnussen",
+        "rank": 19,
+        "points": 3,
+        "wins": 0
+      },
+      {
+        "name": "Liam Lawson",
+        "rank": 20,
+        "points": 2,
+        "wins": 0
+      },
+      {
+        "name": "Logan Sargeant",
+        "rank": 21,
+        "points": 1,
+        "wins": 0
+      },
+      {
+        "name": "Nyck De Vries",
+        "rank": 22,
+        "points": 0,
+        "wins": 0
+      }
+    ],
+    "races": 22,
+    "ahead": {
+      "Max Verstappen": 19,
+      "Lewis Hamilton": 1
+    }
+  },
+  "2024": {
+    "drivers": [
+      {
+        "name": "Max Verstappen",
+        "rank": 1,
+        "points": 437,
+        "wins": 9
+      },
+      {
+        "name": "Lando Norris",
+        "rank": 2,
+        "points": 374,
+        "wins": 4
+      },
+      {
+        "name": "Charles Leclerc",
+        "rank": 3,
+        "points": 356,
+        "wins": 3
+      },
+      {
+        "name": "Oscar Piastri",
+        "rank": 4,
+        "points": 292,
+        "wins": 2
+      },
+      {
+        "name": "Carlos Sainz",
+        "rank": 5,
+        "points": 290,
+        "wins": 2
+      },
+      {
+        "name": "George Russell",
+        "rank": 6,
+        "points": 245,
+        "wins": 2
+      },
+      {
+        "name": "Lewis Hamilton",
+        "rank": 7,
+        "points": 223,
+        "wins": 2
+      },
+      {
+        "name": "Sergio Perez",
+        "rank": 8,
+        "points": 152,
+        "wins": 0
+      },
+      {
+        "name": "Fernando Alonso",
+        "rank": 9,
+        "points": 70,
+        "wins": 0
+      },
+      {
+        "name": "Pierre Gasly",
+        "rank": 10,
+        "points": 42,
+        "wins": 0
+      },
+      {
+        "name": "Nico Hulkenberg",
+        "rank": 11,
+        "points": 41,
+        "wins": 0
+      },
+      {
+        "name": "Yuki Tsunoda",
+        "rank": 12,
+        "points": 30,
+        "wins": 0
+      },
+      {
+        "name": "Lance Stroll",
+        "rank": 13,
+        "points": 24,
+        "wins": 0
+      },
+      {
+        "name": "Esteban Ocon",
+        "rank": 14,
+        "points": 23,
+        "wins": 0
+      },
+      {
+        "name": "Kevin Magnussen",
+        "rank": 15,
+        "points": 16,
+        "wins": 0
+      },
+      {
+        "name": "Alexander Albon",
+        "rank": 16,
+        "points": 12,
+        "wins": 0
+      },
+      {
+        "name": "Daniel Ricciardo",
+        "rank": 17,
+        "points": 12,
+        "wins": 0
+      },
+      {
+        "name": "Oliver Bearman",
+        "rank": 18,
+        "points": 7,
+        "wins": 0
+      },
+      {
+        "name": "Franco Colapinto",
+        "rank": 19,
+        "points": 5,
+        "wins": 0
+      },
+      {
+        "name": "Zhou Guanyu",
+        "rank": 20,
+        "points": 4,
+        "wins": 0
+      },
+      {
+        "name": "Liam Lawson",
+        "rank": 21,
+        "points": 4,
+        "wins": 0
+      },
+      {
+        "name": "Valtteri Bottas",
+        "rank": 22,
+        "points": 0,
+        "wins": 0
+      },
+      {
+        "name": "Logan Sargeant",
+        "rank": 23,
+        "points": 0,
+        "wins": 0
+      },
+      {
+        "name": "Jack Doohan",
+        "rank": 24,
+        "points": 0,
+        "wins": 0
+      }
+    ],
+    "races": 24,
+    "ahead": {
+      "Max Verstappen": 14,
+      "Lewis Hamilton": 8
+    }
+  },
+  "2025": {
+    "drivers": [
+      {
+        "name": "Lando Norris",
+        "rank": 1,
+        "points": 423,
+        "wins": 7
+      },
+      {
+        "name": "Max Verstappen",
+        "rank": 2,
+        "points": 421,
+        "wins": 8
+      },
+      {
+        "name": "Oscar Piastri",
+        "rank": 3,
+        "points": 410,
+        "wins": 7
+      },
+      {
+        "name": "George Russell",
+        "rank": 4,
+        "points": 319,
+        "wins": 2
+      },
+      {
+        "name": "Charles Leclerc",
+        "rank": 5,
+        "points": 242,
+        "wins": 0
+      },
+      {
+        "name": "Lewis Hamilton",
+        "rank": 6,
+        "points": 156,
+        "wins": 0
+      },
+      {
+        "name": "Kimi Antonelli",
+        "rank": 7,
+        "points": 150,
+        "wins": 0
+      },
+      {
+        "name": "Alexander Albon",
+        "rank": 8,
+        "points": 73,
+        "wins": 0
+      },
+      {
+        "name": "Carlos Sainz",
+        "rank": 9,
+        "points": 64,
+        "wins": 0
+      },
+      {
+        "name": "Fernando Alonso",
+        "rank": 10,
+        "points": 56,
+        "wins": 0
+      },
+      {
+        "name": "Nico Hulkenberg",
+        "rank": 11,
+        "points": 51,
+        "wins": 0
+      },
+      {
+        "name": "Isack Hadjar",
+        "rank": 12,
+        "points": 51,
+        "wins": 0
+      },
+      {
+        "name": "Oliver Bearman",
+        "rank": 13,
+        "points": 41,
+        "wins": 0
+      },
+      {
+        "name": "Liam Lawson",
+        "rank": 14,
+        "points": 38,
+        "wins": 0
+      },
+      {
+        "name": "Esteban Ocon",
+        "rank": 15,
+        "points": 38,
+        "wins": 0
+      },
+      {
+        "name": "Lance Stroll",
+        "rank": 16,
+        "points": 33,
+        "wins": 0
+      },
+      {
+        "name": "Yuki Tsunoda",
+        "rank": 17,
+        "points": 33,
+        "wins": 0
+      },
+      {
+        "name": "Pierre Gasly",
+        "rank": 18,
+        "points": 22,
+        "wins": 0
+      },
+      {
+        "name": "Gabriel Bortoleto",
+        "rank": 19,
+        "points": 19,
+        "wins": 0
+      },
+      {
+        "name": "Franco Colapinto",
+        "rank": 20,
+        "points": 0,
+        "wins": 0
+      },
+      {
+        "name": "Jack Doohan",
+        "rank": 21,
+        "points": 0,
+        "wins": 0
+      }
+    ],
+    "races": 24,
+    "ahead": {
+      "Max Verstappen": 17,
+      "Lewis Hamilton": 3
+    }
+  },
+  "2026": {
+    "drivers": [
+      {
+        "name": "Kimi Antonelli",
+        "rank": 1,
+        "points": 442,
+        "wins": 10
+      },
+      {
+        "name": "Max Verstappen",
+        "rank": 2,
+        "points": 341,
+        "wins": 5
+      },
+      {
+        "name": "George Russell",
+        "rank": 3,
+        "points": 294,
+        "wins": 3
+      },
+      {
+        "name": "Lando Norris",
+        "rank": 4,
+        "points": 284,
+        "wins": 3
+      },
+      {
+        "name": "Lewis Hamilton",
+        "rank": 5,
+        "points": 283,
+        "wins": 1
+      },
+      {
+        "name": "Charles Leclerc",
+        "rank": 6,
+        "points": 262,
+        "wins": 1
+      },
+      {
+        "name": "Oscar Piastri",
+        "rank": 7,
+        "points": 200,
+        "wins": 0
+      },
+      {
+        "name": "Isack Hadjar",
+        "rank": 8,
+        "points": 130,
+        "wins": 0
+      },
+      {
+        "name": "Liam Lawson",
+        "rank": 9,
+        "points": 91,
+        "wins": 0
+      },
+      {
+        "name": "Pierre Gasly",
+        "rank": 10,
+        "points": 54,
+        "wins": 0
+      },
+      {
+        "name": "Arvid Lindblad",
+        "rank": 11,
+        "points": 38,
+        "wins": 0
+      },
+      {
+        "name": "Franco Colapinto",
+        "rank": 12,
+        "points": 35,
+        "wins": 0
+      },
+      {
+        "name": "Oliver Bearman",
+        "rank": 13,
+        "points": 24,
+        "wins": 0
+      },
+      {
+        "name": "Gabriel Bortoleto",
+        "rank": 14,
+        "points": 15,
+        "wins": 0
+      },
+      {
+        "name": "Nico Hulkenberg",
+        "rank": 15,
+        "points": 14,
+        "wins": 0
+      },
+      {
+        "name": "Carlos Sainz",
+        "rank": 16,
+        "points": 11,
+        "wins": 0
+      },
+      {
+        "name": "Esteban Ocon",
+        "rank": 17,
+        "points": 7,
+        "wins": 0
+      },
+      {
+        "name": "Fernando Alonso",
+        "rank": 18,
+        "points": 7,
+        "wins": 0
+      },
+      {
+        "name": "Alexander Albon",
+        "rank": 19,
+        "points": 5,
+        "wins": 0
+      },
+      {
+        "name": "Yuki Tsunoda",
+        "rank": 20,
+        "points": 1,
+        "wins": 0
+      },
+      {
+        "name": "Ryo Hirakawa",
+        "rank": 21,
+        "points": 1,
+        "wins": 0
+      },
+      {
+        "name": "Lance Stroll",
+        "rank": 22,
+        "points": 0,
+        "wins": 0
+      },
+      {
+        "name": "Valtteri Bottas",
+        "rank": 23,
+        "points": 0,
+        "wins": 0
+      },
+      {
+        "name": "Sergio Perez",
+        "rank": 24,
+        "points": 0,
+        "wins": 0
+      },
+      {
+        "name": "Rafael Camara",
+        "rank": 25,
+        "points": 0,
+        "wins": 0
+      }
+    ],
+    "races": 23,
+    "ahead": {
+      "Max Verstappen": 14,
+      "Lewis Hamilton": 4
+    }
+  }
+}

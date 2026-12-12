@@ -30,6 +30,7 @@ before(async () => {
   server = spawn(process.execPath, [load.resolve('next/dist/bin/next'), nextCommand, '--hostname', '127.0.0.1', '--port', String(port)], {
     env: {
       ...process.env,
+      F1GPT_GROQ_KEY: '',
       ASTRA_DB_API_ENDPOINT: '',
       ASTRA_DB_APPLICATION_TOKEN: '',
       ASTRA_DB_COLLECTION: '',
@@ -68,8 +69,9 @@ after(async () => {
 })
 
 async function openChat(t) {
-  const page = await browser.newPage()
-  t.after(() => page.close())
+  const context = await browser.createBrowserContext()
+  t.after(() => context.close())
+  const page = await context.newPage()
   await page.goto(url)
   await page.waitForSelector(inputSelector)
   return page
@@ -91,7 +93,7 @@ test('Next.js serves the App Router page with its metadata and loading shell', a
   assert.equal(response.status, 200)
   const html = await response.text()
   assert.match(html, /<title>F1GPT<\/title>/)
-  assert.match(html, /<h1>F1GPT Command Center<\/h1>/)
+  assert.match(html, /<h1 class="loading">Ask F1GPT<\/h1>/)
 })
 
 test('a typed question displays the plain-text demo response', async t => {
@@ -129,7 +131,7 @@ test('an API failure keeps the question visible and retries it once', async t =>
   assert.equal(requests, 2)
 })
 
-test('a follow-up sends only the latest question and keeps both replies visible', async t => {
+test('a follow-up sends recent user questions and keeps both replies visible', async t => {
   const page = await openChat(t)
   const requests = []
   page.on('request', request => {
@@ -141,10 +143,11 @@ test('a follow-up sends only the latest question and keeps both replies visible'
   await ask(page, 'Tell me about Lewis Hamilton')
   await expectAnswer(page, 'Lewis Hamilton')
   await ask(page, 'When is the next race?')
-  await expectAnswer(page, 'F1 Race Information')
+  await expectAnswer(page, 'Race calendar')
   assert.equal(requests.length, 2)
-  assert.equal(requests[1].messages.length, 1)
-  assert.equal(requests[1].messages[0].content, 'When is the next race?')
+  assert.equal(requests[1].messages.length, 2)
+  assert.equal(requests[1].messages[0].content, 'Tell me about Lewis Hamilton')
+  assert.equal(requests[1].messages[1].content, 'When is the next race?')
   assert.equal(await page.$$eval('.message.assistant .content', elements => elements.length), 2)
 })
 
@@ -237,4 +240,20 @@ test('the mobile composer fits within the viewport and shows keyboard focus', as
   await ask(page, 'Tell me about Lewis Hamilton')
   await expectAnswer(page, 'Lewis Hamilton')
   assert.equal(await page.$eval('[role="log"]', element => element.getAttribute('aria-label')), 'Chat conversation')
+})
+
+test('saved chats and local ratings survive switching and reloading', async t => {
+  const page = await openChat(t)
+  await ask(page, 'Tell me about Lewis Hamilton')
+  await expectAnswer(page, 'Lewis Hamilton')
+  await page.click('[aria-label="Like message"]')
+  await page.waitForSelector('[aria-label="Like message"][aria-pressed=true]')
+  await page.click('.new')
+  await page.waitForSelector('.starters')
+  await page.click('.history-toggle')
+  await page.click('.recent button:first-child')
+  await expectAnswer(page, 'Lewis Hamilton')
+  await page.reload()
+  await page.waitForSelector('[aria-label="Like message"][aria-pressed=true]')
+  await expectAnswer(page, 'Lewis Hamilton')
 })

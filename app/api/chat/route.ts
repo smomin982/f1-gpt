@@ -2,12 +2,19 @@ import type { NextRequest } from 'next/server'
 import { MAX_CHAT_BODY_BYTES, MAX_CHAT_QUESTION_LENGTH } from '../../../lib/chat-limits'
 import { getF1DemoAnswer } from '../../../lib/demo-response'
 
-function demoReply(question: string, reason: string): Response {
-  const note = `**Demo mode** · ${reason} Historical examples are shown below. Live standings and schedules are unavailable in demo mode.`
-  return new Response(`${note}\n\n${getF1DemoAnswer(question)}`, { headers: { 'Content-Type': 'text/plain' } })
+import { answerSeason, seasonIntent } from '../../../lib/assistant'
+import { analyze } from '../../../lib/analyst'
+import { synthesize } from '../../../lib/synthesize'
+import { historyAnswer } from '../../../lib/history'
+import { loadSeason } from '../../../lib/load-season'
+
+async function fallbackReply(questions: string[], limited=false) {
+  const answer = getF1DemoAnswer(questions.at(-1)!)
+  const note = limited ? 'Groq rate limit reached · Try again shortly' : process.env.F1GPT_GROQ_KEY?.trim() ? 'Using built-in answers. No verified AI response was available.' : 'Built-in answers'
+  return new Response(answer + '\n\n*' + note + '*', { headers: { 'Content-Type': 'text/plain' } })
 }
 
-async function readUserMessage(request: NextRequest): Promise<string | Response> {
+async function readUserMessage(request: NextRequest): Promise<{ questions: string[], timeZone: string, priorAnswer:string } | Response> {
   const invalidQuestion = 'Please provide a question about Formula 1.'
   if (!request.body) return new Response(invalidQuestion, { status: 400 })
 
@@ -45,13 +52,33 @@ async function readUserMessage(request: NextRequest): Promise<string | Response>
   if (message.content.length > MAX_CHAT_QUESTION_LENGTH) {
     return new Response(`Questions must be ${MAX_CHAT_QUESTION_LENGTH} characters or fewer.`, { status: 400 })
   }
-  return message.content.trim()
+  const questions = payload.messages.slice(-5)
+    .filter(m => m?.role === 'user' && typeof m.content === 'string' && m.content.length <= MAX_CHAT_QUESTION_LENGTH)
+    .map(m => m.content.trim())
+  let timeZone = 'UTC'
+  if ('timeZone' in payload && typeof payload.timeZone === 'string') {
+    try { timeZone = Intl.DateTimeFormat('en', { timeZone: payload.timeZone }).resolvedOptions().timeZone }
+    catch { /* Keep UTC for unknown zones. */ }
+  }
+  const priorAnswer = 'priorAnswer' in payload && typeof payload.priorAnswer === 'string' ? payload.priorAnswer.slice(0,900) : ''
+  return { questions, timeZone, priorAnswer }
 }
 
 export async function POST(request: NextRequest) {
   try {
-    const userMessage = await readUserMessage(request)
-    if (userMessage instanceof Response) return userMessage
+    const input = await readUserMessage(request)
+    if (input instanceof Response) return input
+    const userMessage = input.questions.at(-1)!
+    const analysis = await analyze(input.questions, input.timeZone, input.priorAnswer)
+    const limited = analysis === 'RATE_LIMIT'
+    if (analysis && !limited) return new Response(analysis, {headers:{'Content-Type':'text/plain'}})
+    const history = historyAnswer(input.questions)
+    if (history) return new Response(history+'\n\n*Saved Formula 1 results · 11 Dec 2026*', { headers: { 'Content-Type': 'text/plain' } })
+    if (seasonIntent(userMessage)) {
+      const result = await loadSeason()
+      const answer = answerSeason(input.questions, result, Date.now(), input.timeZone)
+      if (answer) return new Response(answer, { headers: { 'Content-Type': 'text/plain' } })
+    }
 
     // Check if environment variables are configured
     const requiredEnvVars = [
@@ -63,9 +90,8 @@ export async function POST(request: NextRequest) {
     const missingVars = requiredEnvVars.filter(varName => !process.env[varName])
     
     if (missingVars.length > 0) {
-      console.log(`Missing environment variables: ${missingVars.join(', ')} - Using demo mode`)
       
-      return demoReply(userMessage, 'The F1 knowledge base is unconfigured.')
+      return fallbackReply(input.questions,limited)
     }
 
     try {
@@ -73,13 +99,17 @@ export async function POST(request: NextRequest) {
       const { getF1RAGService } = await import('../../../lib/rag-service')
       const ragService = getF1RAGService()
 
-      const ragResponse = await ragService.query(userMessage)
+      const prior = input.questions.at(-2)
+      const query = prior && /\b(he|him|his|they|their|it|that|those|them)\b/i.test(userMessage)
+        ? prior.slice(0,300) + ' ' + userMessage : userMessage
+      const ragResponse = await ragService.query(query)
       if (ragResponse.retrievedDocs.length === 0) {
         console.log("Database not ready - using demo mode")
-        return demoReply(userMessage, 'The F1 knowledge base has no indexed matches.')
+        return fallbackReply(input.questions,limited)
       }
 
-      let formattedResponse = ragResponse.answer
+      let formattedResponse = ragResponse.sources.length
+        ? await synthesize(input.questions, ragResponse.answer) : ragResponse.answer
 
       if (ragResponse.sources.length > 0) {
         const links = ragResponse.sources.map((source, index) => `${index + 1}. <${source}>`)
@@ -96,7 +126,7 @@ export async function POST(request: NextRequest) {
 
     } catch (ragError) {
       console.error('RAG service error, falling back to demo mode:', ragError)
-      return demoReply(userMessage, 'The F1 knowledge base is temporarily unavailable.')
+      return fallbackReply(input.questions,limited)
     }
 
   } catch (error) {
